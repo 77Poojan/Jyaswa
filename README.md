@@ -143,7 +143,7 @@ poetry install
 Run the API with Uvicorn:
 
 ```bash
-poetry run uvicorn main:bizzy_app --host 0.0.0.0 --port 8000 --reload
+poetry run uvicorn main:jyaswa_app --host 0.0.0.0 --port 8000 --reload
 ```
 
 The API will be available at `http://localhost:8000`.
@@ -224,7 +224,7 @@ Main blueprint prefixes registered by the application include:
 `main.py` creates the Flask application and wraps it with `AsyncioWSGIMiddleware` for ASGI servers:
 
 ```text
-ASGI server -> bizzy_app -> Flask application
+ASGI server -> jyaswa_app -> Flask application
 ```
 
 The entry point also redirects the bare `jyaswa.com` host to `www.jyaswa.com` using HTTP 301.

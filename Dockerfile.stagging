@@ -94,4 +94,4 @@ ENV CELERY_BROKER_URL=$CELERY_BROKER_URL\
 EXPOSE 8000
 
 # Run the application with Uvicorn
-CMD ["sh", "-c", "poetry run uvicorn main:bizzy_app --host=0.0.0.0 --port=8000 --reload"]
+CMD ["sh", "-c", "poetry run uvicorn main:jyaswa_app --host=0.0.0.0 --port=8000 --reload"]
