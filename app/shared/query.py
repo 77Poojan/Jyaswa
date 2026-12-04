@@ -62,7 +62,6 @@ def query_data(model_name, model_schema, page, per_page, order_by, search_query,
         return paginated_result
     
     except Exception as e:
-        print(e)
         logger.error(f"Error processing the request: {str(e)}")
         return {"error": f"Error processing the request: {str(e)}"}, 400
 

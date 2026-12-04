@@ -4,6 +4,7 @@ from flask_jwt_extended import JWTManager
 from flask_jwt_extended import decode_token
 from flask import request, jsonify, json
 from werkzeug.exceptions import Unauthorized
+
 def configure_jwt(app):
     """Initialize the JWTManager extension"""
     jwt = JWTManager(app)
