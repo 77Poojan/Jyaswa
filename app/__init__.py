@@ -1,16 +1,16 @@
 import os
 from collections.abc import Mapping
+from datetime import timedelta
 from typing import Any
 
+from dotenv import load_dotenv
 from flask import Flask, url_for
 from flask_jwt_extended import JWTManager
-from flask_migrate import Migrate
 from flask_mailman import Mail
-from dotenv import load_dotenv
+from flask_migrate import Migrate
 
 from app.shared.database import db
 from app.tasks.celery import make_celery
-
 
 MAX_CONTENT_LENGTH = 20 * 1024 * 1024
 
@@ -28,10 +28,17 @@ def _configure_app(app: Flask) -> None:
         SQLALCHEMY_DATABASE_URI=_required_env("SQLALCHEMY_DATABASE_URI"),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         JWT_SECRET_KEY=_required_env("JWT_SECRET_KEY"),
+        SECRET_KEY=os.getenv("FLASK_SECRET_KEY") or _required_env("JWT_SECRET_KEY"),
         JWT_HEADER_TYPE="JWT",
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "false").lower()
+        == "true",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=1),
         CELERY_BROKER_URL=os.getenv("CELERY_BROKER_URL"),
         CELERY_RESULT_BACKEND=os.getenv("CELERY_RESULT_BACKEND"),
-        RATELIMIT_STORAGE_URL=os.getenv("CELERY_BROKER_URL"),
+        RATELIMIT_STORAGE_URI=os.getenv("RATELIMIT_STORAGE_URI")
+        or os.getenv("CELERY_BROKER_URL"),
     )
 
 
@@ -66,13 +73,13 @@ def _register_blueprints(app: Flask) -> None:
     ):
         import_module(module_name)
 
-    from app.user import create_user_app
-    from app.business_listing import create_business_listing_app
     from app.blog import create_blog_app
-    from app.location import create_location_app
+    from app.business_listing import create_business_listing_app
     from app.device import create_device_app
+    from app.location import create_location_app
     from app.report import create_report_app
     from app.stripe_payment import create_stripe_blueprint
+    from app.user import create_user_app
 
     create_user_app(app)
     create_business_listing_app(app)
@@ -86,6 +93,10 @@ def _register_blueprints(app: Flask) -> None:
 
     register_swagger(app)
 
+    from app.admin_panel import register_admin_panel
+
+    register_admin_panel(app)
+
 
 def create_app(test_config: Mapping[str, Any] | None = None):
     load_dotenv()
@@ -95,6 +106,8 @@ def create_app(test_config: Mapping[str, Any] | None = None):
     if test_config is not None:
         app.config.update(test_config)
         app.config.setdefault("TESTING", True)
+        if not app.config.get("SECRET_KEY"):
+            app.config["SECRET_KEY"] = app.config.get("JWT_SECRET_KEY")
         mail = Mail(app)
     else:
         _configure_app(app)
