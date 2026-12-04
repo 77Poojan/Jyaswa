@@ -1,6 +1,6 @@
 import logging
 from flask import Blueprint, request, jsonify
-from app.shared.jwt import jwt_validation 
+from app.shared.jwt import jwt_validation
 from app.shared.database import db
 from app.user import User, UserRating, is_user_active
 from app.user.user.rating_schema import UserRatingSchema, UserRatingListSchema
@@ -13,8 +13,11 @@ rating_schema = UserRatingSchema(exclude=["id", "agent_id", "rater_id"])
 ratings_schema = UserRatingSchema(many=True, exclude=["id"])
 rating_list_schema = UserRatingListSchema(many=True)
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+)
 logger = logging.getLogger(__name__)
+
 
 @rating_user_routes.post("/add/")
 @is_user_active
@@ -28,7 +31,12 @@ def create_rating():
         review = data.get("review")
 
         if not (agent_id and rating):
-            return jsonify({"error": "Missing required fields: rater_id, agent_id, rating"}), 400
+            return (
+                jsonify(
+                    {"error": "Missing required fields: rater_id, agent_id, rating"}
+                ),
+                400,
+            )
 
         rater = User.query.filter_by(uuid=current_user.uuid).first()
         if not rater:
@@ -59,9 +67,8 @@ def create_rating():
         db.session.add(new_rating)
         db.session.commit()
         return jsonify({"details": "New rating added."}), 201
-    
+
     except Exception as e:
-        print(e)
         return jsonify({"error": "Error creating rating record for user."}), 400
 
 
@@ -77,8 +84,8 @@ def get_all_agent_rating_record(uuid):
         )
 
         if not rating:
-            return jsonify({"error" : "Rating record not found."}), 400
-        
+            return jsonify({"error": "Rating record not found."}), 400
+
         params = request.args.to_dict() if request.method == "GET" else request.json
         page = int(params.pop(VARIABLES["PAGE"], VARIABLES["DEFAULT_PAGE"]))
         per_page = int(params.pop(VARIABLES["PER_PAGE"], VARIABLES["DEFAULT_PER_PAGE"]))
@@ -86,21 +93,29 @@ def get_all_agent_rating_record(uuid):
         result = rating_list_schema.dump(rating)
         paginated_result = paginate_result(result, page, per_page)
         return jsonify(paginated_result), 200
-    
+
     except Exception as e:
         return jsonify({"error": "Error listing rating record(s)."}), 400
 
-    
+
 @rating_user_routes.get("/<string:uuid>/")
 @is_user_active
 def get_rating_record(uuid):
     try:
         rating = UserRating.query.filter_by(uuid=uuid).first()
         if not rating:
-            return jsonify({"error" : "Rating not found."}), 400
-        
-        return jsonify({"details": "Rating record retrieved successfully.", "data": rating_schema.dump(rating)}), 200
-    
+            return jsonify({"error": "Rating not found."}), 400
+
+        return (
+            jsonify(
+                {
+                    "details": "Rating record retrieved successfully.",
+                    "data": rating_schema.dump(rating),
+                }
+            ),
+            200,
+        )
+
     except Exception as e:
         return jsonify({"error": "Error listing rating record(s)."}), 400
 
@@ -113,13 +128,13 @@ def update_rating(uuid):
         rating = UserRating.query.filter_by(uuid=uuid, rater_id=current_user_id).first()
         if not rating:
             return jsonify({"Rating not found or you are uauthorized to update."}), 400
-        
+
         data = request.get_json()
         rating = rating_schema.load(data, instance=rating, partial=True)
         db.session.commit()
-        
+
         return jsonify({"details": rating_schema.dump(rating)}), 200
-    
+
     except ValidationError as e:
         return jsonify({"error": "Error validating rating record."}), 400
     except Exception as e:
@@ -134,17 +149,22 @@ def delete_rating(uuid):
         current_user_id = jwt_validation()
         rating = UserRating.query.filter_by(uuid=uuid, rater_id=current_user_id).first()
         if not rating:
-            return jsonify({"error": "Rating not found or you are unauthorized to delete."}), 400
-        
+            return (
+                jsonify(
+                    {"error": "Rating not found or you are unauthorized to delete."}
+                ),
+                400,
+            )
+
         db.session.delete(rating)
         db.session.commit()
         return jsonify({"details": "Rating record deleted successfully."}), 204
-    
+
     except Exception as e:
         db.session.rollback()
         return jsonify({"error": "Error deleting user rating recod."}), 400
-    
-    
+
+
 @rating_user_routes.get("/agents-by-rating/")
 def get_agents_by_rating():
     """
@@ -152,7 +172,7 @@ def get_agents_by_rating():
     """
     try:
         from app.user.models import User, UserRating
-        
+
         results = (
             db.session.query(
                 User.id,
@@ -168,8 +188,12 @@ def get_agents_by_rating():
             .filter(User.user_type == "AGENT")  # Ensure we only get agents
             .group_by(User.id)
             .order_by(
-                func.coalesce(func.avg(UserRating.rating), 0).desc(),  # Highest avg rating first
-                func.count(UserRating.id).desc()  # If avg rating is same, sort by total ratings
+                func.coalesce(
+                    func.avg(UserRating.rating), 0
+                ).desc(),  # Highest avg rating first
+                func.count(
+                    UserRating.id
+                ).desc(),  # If avg rating is same, sort by total ratings
             )
             .all()
         )

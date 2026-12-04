@@ -5,30 +5,34 @@ from jose import jwe
 from app.user import User, SOCIAL_AUTH, APPLE_PUBLIC_KEYS_URL
 from app.shared import db, VARIABLES, send_email
 from datetime import datetime, timedelta
-from flask import  jsonify, json
+from flask import jsonify, json
 from jwt.algorithms import RSAAlgorithm
 from google.oauth2 import id_token
 from google.auth.transport import requests
 from werkzeug.security import generate_password_hash
 
+
 def custom_login_reattempt_message(user):
     msg = dict()
     current_datetime = datetime.now()
 
-    difference_datetime = (user.first_login_attempt_datetime + timedelta(minutes=VARIABLES["USER_ACTIVATION_DELAY_MIN"])) - current_datetime
+    difference_datetime = (
+        user.first_login_attempt_datetime
+        + timedelta(minutes=VARIABLES["USER_ACTIVATION_DELAY_MIN"])
+    ) - current_datetime
 
     if difference_datetime.total_seconds() > 0:
         minute_value, second_value = divmod(difference_datetime.seconds, 60)
 
         if minute_value and minute_value > 0:
-            msg[
-                "total_failed_login_attempts"
-            ] = f"Your account is disabled due to multiple failed login attempts. Please try again after {minute_value} minute(s)."
+            msg["total_failed_login_attempts"] = (
+                f"Your account is disabled due to multiple failed login attempts. Please try again after {minute_value} minute(s)."
+            )
 
         elif minute_value == 0 and second_value > 0:
-            msg[
-                "total_failed_login_attempts"
-            ] = f"Your account is disabled due to multiple failed login attempts. Please try again after {second_value} second(s)."
+            msg["total_failed_login_attempts"] = (
+                f"Your account is disabled due to multiple failed login attempts. Please try again after {second_value} second(s)."
+            )
     return msg
 
 
@@ -37,30 +41,30 @@ def send_otp_verification(sender, user):
         subject = "Jyaswa OTP Code Verification"
         otp_uuid = str(user.otp_uuid)
         verification_url = VARIABLES["HOST"] + f"/user/verify-otp/{otp_uuid}/"
-        expire_time = VARIABLES["NEW_USER_OTP_EXPIRE_TIME"]/60
+        expire_time = VARIABLES["NEW_USER_OTP_EXPIRE_TIME"] / 60
 
         message = (
             f"Dear User,\n"
             f"Your OTP is: {user.otp}. Use this link {verification_url} for email verification valid for {expire_time} minute(s).\n"
             f"Thank you, \nJyaswa Team."
         )
-        send_email(
-            recipients_list=[user.email],
-            subject=subject,
-            body=message
-        )
-    
+        send_email(recipients_list=[user.email], subject=subject, body=message)
+
     except Exception as e:
         raise e
-    
-    
+
+
 def resend_otp_verification(sender, user, verification_url=None):
     """
     Resend the OTP verification email.
     """
     try:
         otp_uuid = str(user.otp_uuid)
-        verification_url = verification_url if verification_url else f"{VARIABLES['HOST']}/user/verify-otp/{otp_uuid}/"
+        verification_url = (
+            verification_url
+            if verification_url
+            else f"{VARIABLES['HOST']}/user/verify-otp/{otp_uuid}/"
+        )
         expire_time = VARIABLES["NEW_USER_OTP_EXPIRE_TIME"] / 60
 
         subject = "Jyaswa Resend OTP"
@@ -69,12 +73,8 @@ def resend_otp_verification(sender, user, verification_url=None):
             f"Your new OTP is: {user.otp}. Use this link {verification_url} for email verification valid for {expire_time:.0f} minute(s).\n\n"
             f"Thank you,\nJyaswa Team."
         )
-    
-        send_email(
-            recipients_list=[user.email],
-            subject=subject,
-            body=message
-        )
+
+        send_email(recipients_list=[user.email], subject=subject, body=message)
 
     except Exception as e:
         raise e
@@ -99,11 +99,11 @@ def authenticate_google_user(google_id_token):
         "first_name": google_user_info.get("given_name", ""),
         "last_name": google_user_info.get("family_name", ""),
         "email_verified": google_user_info.get("email_verified", True),
-        "social_auth": SOCIAL_AUTH[0], 
+        "social_auth": SOCIAL_AUTH[0],
         "user": User.query.filter_by(email=google_user_info.get("email")).first(),
     }
     return auth_user(data)
-    
+
 
 def get_apple_public_keys():
     """
@@ -132,40 +132,38 @@ def authenticate_apple_user(apple_id_token, client_id):
             rsa_key,
             algorithms=["RS256"],
             audience=client_id,
-            issuer="https://appleid.apple.com"
+            issuer="https://appleid.apple.com",
         )
-        print(apple_user_info)
-    except Exception as e:
-        print(e)
+    except Exception as e:        
         return jsonify({"error": "Invalid Apple token."}), 400
 
     email = apple_user_info.get("email", "")
     email_verified = apple_user_info.get("email_verified", True)
-    sub = apple_user_info.get("sub", "") 
+    sub = apple_user_info.get("sub", "")
 
     if not email:
         return jsonify({"error": "Apple token is missing email."}), 400
-    
+
     user = User.query.filter_by(email=email).first()
     data = {
-        "email": email, 
-        "email_verified": email_verified, 
-        "user": user, 
-        "social_auth": SOCIAL_AUTH[1]
+        "email": email,
+        "email_verified": email_verified,
+        "user": user,
+        "social_auth": SOCIAL_AUTH[1],
     }
     return auth_user(data)
-    
+
 
 def auth_user(data):
     user = data["user"]
     first_name = data["first_name"] if "first_name" in data else None
     last_name = data["last_name"] if "last_name" in data else None
-    
+
     if not user:
         user = User(
             email=data["email"],
-            first_name= first_name,
-            last_name= last_name,
+            first_name=first_name,
+            last_name=last_name,
             is_active=True,
             email_verified=data["email_verified"] or False,
             user_verified=True,
@@ -183,36 +181,38 @@ def auth_user(data):
             f"Please use the password {random_password} to log in.\n\n"
             f"Best regards,\nJyaswa Team"
         )
-        
+
         try:
             send_email(recipients_list=[user.email], subject=subject, body=message)
         except Exception as e:
             return jsonify({"error": "Failed to send email. Please try again."}), 400
-        
-    else: 
+
+    else:
         user.is_active = True
-    
+
     db.session.commit()
-    
+
     secret = os.getenv("JWT_KEY")
-    
+
     # Prepare the payload for encryption
     token_payload = {
         "is_active": user.is_active,
         "email": user.email,
         "uuid": str(user.uuid),
         "user_type": user.user_type,
-        "exp": int((datetime.now() + timedelta(days=1)).timestamp())  # expiry in UNIX timestamp
+        "exp": int(
+            (datetime.now() + timedelta(days=1)).timestamp()
+        ),  # expiry in UNIX timestamp
     }
-    
+
     # Convert the secret to a 256-bit key
     encryption_key = hashlib.sha256(secret.encode()).digest()
-    
+
     # Convert the payload to a JSON string and then encode it to bytes
-    payload_bytes = json.dumps(token_payload).encode('utf-8')
+    payload_bytes = json.dumps(token_payload).encode("utf-8")
 
     # Encrypt the payload
-    encrypted_token = jwe.encrypt(payload_bytes, encryption_key, encryption='A256GCM')
-    access_token_str = base64.urlsafe_b64encode(encrypted_token).decode('utf-8')
-    
+    encrypted_token = jwe.encrypt(payload_bytes, encryption_key, encryption="A256GCM")
+    access_token_str = base64.urlsafe_b64encode(encrypted_token).decode("utf-8")
+
     return jsonify({"access_token": access_token_str}), 200

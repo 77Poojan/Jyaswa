@@ -1,5 +1,5 @@
 from marshmallow import fields, validates, ValidationError
-from marshmallow_sqlalchemy import SQLAlchemyAutoSchema  
+from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 from app.shared.database import db
 from app.user.models import UserRating, User
 
@@ -11,7 +11,7 @@ class UserRatingSchema(SQLAlchemyAutoSchema):
         load_instance = True
         sqla_session = db.session
         include_fk = True
-        
+
     agent_uuid = fields.Method("get_agent_uuid", dump_only=True)
     rater_uuid = fields.Method("get_rater_uuid", dump_only=True)
     uuid = fields.String(dump_only=True)
@@ -23,7 +23,7 @@ class UserRatingSchema(SQLAlchemyAutoSchema):
 
     def get_agent_uuid(self, obj):
         return str(obj.agent.uuid) if obj.agent else None
-    
+
     def get_rater_uuid(self, obj):
         return str(obj.rater.uuid) if obj.rater else None
 
@@ -35,12 +35,16 @@ class UserRatingSchema(SQLAlchemyAutoSchema):
             first_name = obj.rater.first_name or ""
             last_name = obj.rater.last_name or ""
             email = obj.rater.email  # Ensure email is always available
-            
+
             # If both names are empty, return only email
             full_name = f"{first_name} {last_name}".strip()
-            return email if not full_name or full_name == "None None" else f"{full_name} ({email})"
+            return (
+                email
+                if not full_name or full_name == "None None"
+                else f"{full_name} ({email})"
+            )
         return None
-    
+
 
 class UserRatingListSchema(SQLAlchemyAutoSchema):
     class Meta:
@@ -49,7 +53,7 @@ class UserRatingListSchema(SQLAlchemyAutoSchema):
         sqla_session = db.session
         include_fk = True
         exclude = ("agent_id", "rater_id", "agent_name", "id")
-        
+
     uuid = fields.String(dump_only=True)
     created_at = fields.DateTime(dump_only=True)
     updated_at = fields.DateTime(dump_only=True)
@@ -65,12 +69,16 @@ class UserRatingListSchema(SQLAlchemyAutoSchema):
             first_name = obj.rater.first_name or ""
             last_name = obj.rater.last_name or ""
             email = obj.rater.email  # Ensure email is always available
-            
+
             # If both names are empty, return only email
             full_name = f"{first_name} {last_name}".strip()
-            return email if not full_name or full_name == "None None" else f"{full_name} ({email})"
+            return (
+                email
+                if not full_name or full_name == "None None"
+                else f"{full_name} ({email})"
+            )
         return None
-    
+
     def get_rater_image(self, obj):
         if obj.rater:
             return obj.rater.profile_image
