@@ -82,6 +82,10 @@ def _register_blueprints(app: Flask) -> None:
     create_report_app(app)
     create_stripe_blueprint(app)
 
+    from app.swagger import register_swagger
+
+    register_swagger(app)
+
 
 def create_app(test_config: Mapping[str, Any] | None = None):
     load_dotenv()

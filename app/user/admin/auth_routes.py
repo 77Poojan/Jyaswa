@@ -76,7 +76,9 @@ def request_admin_login():
         user.otp_task_id = task.id
         db.session.commit()
 
-        verification_url = f"{VARIABLES['ADMIN_HOST']}/login/verify-otp/{user.otp_uuid}/"
+        verification_url = (
+            f"{VARIABLES['ADMIN_HOST']}/login/verify-otp/{user.otp_uuid}/"
+        )
         resend_otp_verification(None, user, verification_url)
 
         return jsonify({"details": "OTP has been sent to your email."}), 200

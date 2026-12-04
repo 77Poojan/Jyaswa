@@ -34,7 +34,10 @@ def update_user_by_admin(uuid):
         return jsonify({"error": str(err)}), 400
     except Exception:
         db.session.rollback()
-        return jsonify({"error": f"An error occurred while updating user {uuid} record."}), 400
+        return (
+            jsonify({"error": f"An error occurred while updating user {uuid} record."}),
+            400,
+        )
 
 
 @user_admin_routes.post("/edit/business-listing/<string:business_uuid>/")
@@ -44,20 +47,39 @@ def update_business_listing_by_admin(business_uuid):
         business_data = request.get_json(silent=True) or {}
         admin = jwt_validation()
         business_data["updated_by"] = admin.id
-        validated_data = ByAdminBusinessListingSchema().load(business_data, partial=True)
+        validated_data = ByAdminBusinessListingSchema().load(
+            business_data, partial=True
+        )
 
         business_listing = BusinessListing.query.filter_by(uuid=business_uuid).first()
         if not business_listing:
-            return jsonify({"error": f"Business listing {business_uuid} not found."}), 400
+            return (
+                jsonify({"error": f"Business listing {business_uuid} not found."}),
+                400,
+            )
 
         update(business_listing, validated_data)
-        return jsonify({"message": f"Business listing {business_uuid} record updated successfully."}), 200
+        return (
+            jsonify(
+                {
+                    "message": f"Business listing {business_uuid} record updated successfully."
+                }
+            ),
+            200,
+        )
     except ValidationError as err:
         db.session.rollback()
         return jsonify({"error": str(err)}), 400
     except Exception:
         db.session.rollback()
-        return jsonify({"error": f"An error occurred while updating business listing {business_uuid} record."}), 400
+        return (
+            jsonify(
+                {
+                    "error": f"An error occurred while updating business listing {business_uuid} record."
+                }
+            ),
+            400,
+        )
 
 
 @user_admin_routes.get("/users/")
@@ -88,7 +110,10 @@ def list_users():
 
         users = query.all()
         serialized_users = ByAdminUserListSchema(many=True).dump(users)
-        return jsonify({"details": paginate_result(serialized_users, page, per_page)}), 200
+        return (
+            jsonify({"details": paginate_result(serialized_users, page, per_page)}),
+            200,
+        )
     except (TypeError, ValueError):
         return jsonify({"error": "Page and per_page must be integers."}), 400
     except Exception:
