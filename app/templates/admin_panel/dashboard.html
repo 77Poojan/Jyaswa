@@ -1,0 +1,43 @@
+{% extends "admin/master.html" %}
+
+{% block body %}
+  <main class="admin-dashboard">
+    <header class="admin-page-heading">
+      <div>
+        <span class="admin-eyebrow">Workspace overview</span>
+        <h1>Jyaswa Admin</h1>
+        <p>Monitor accounts and business listings from one place.</p>
+      </div>
+      <span class="admin-status-pill">Protected admin area</span>
+    </header>
+
+    <section class="admin-metric-grid" aria-label="Platform overview">
+      <a class="admin-metric-card" href="{{ url_for('admin_panel_users.index_view') }}">
+        <span class="admin-metric-icon" aria-hidden="true">U</span>
+        <span class="admin-metric-label">Registered users</span>
+        <strong class="admin-metric-value">{{ user_count }}</strong>
+        <span class="admin-metric-link">View user records &rarr;</span>
+      </a>
+      <a
+        class="admin-metric-card"
+        href="{{ url_for('admin_panel_business_listings.index_view') }}"
+      >
+        <span class="admin-metric-icon" aria-hidden="true">B</span>
+        <span class="admin-metric-label">Business listings</span>
+        <strong class="admin-metric-value">{{ listing_count }}</strong>
+        <span class="admin-metric-link">View all listings &rarr;</span>
+      </a>
+    </section>
+
+    <section class="admin-info-card" aria-labelledby="admin-access-title">
+      <span class="admin-info-icon" aria-hidden="true">i</span>
+      <div>
+        <h2 id="admin-access-title">Read-only workspace</h2>
+        <p>
+          User and listing records can be searched and reviewed here. Account
+          changes continue to be handled through the existing admin API.
+        </p>
+      </div>
+    </section>
+  </main>
+{% endblock %}

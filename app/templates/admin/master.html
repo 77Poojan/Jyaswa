@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{{ admin_view.name }} | Jyaswa Admin{% endblock %}
+
+{% block head_meta %}
+  {{ super() }}
+  <meta name="theme-color" content="#f4f6fb">
+{% endblock %}
+
+{% block head_css %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin_panel.css') }}">
+{% endblock %}
+
+{% block brand %}
+  <a class="brand admin-brand" href="{{ admin_view.admin.url }}">
+    <span class="admin-brand-mark" aria-hidden="true">J</span>
+    <span class="admin-brand-copy">
+      <strong>Jyaswa</strong>
+      <small>ADMIN CONSOLE</small>
+    </span>
+  </a>
+{% endblock %}
+
+{% block menu_links %}
+  <ul class="nav pull-right admin-top-actions">
+    <li><span class="admin-session-label">Secure admin session</span></li>
+    <li>
+      <form method="post" action="{{ url_for('admin_panel_auth.logout') }}">
+        {{ admin_logout_form.hidden_tag() }}
+        <button class="admin-signout" type="submit">Sign out</button>
+      </form>
+    </li>
+  </ul>
+{% endblock %}
