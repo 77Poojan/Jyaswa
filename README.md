@@ -219,6 +219,18 @@ These tests check that every registered business-listing route has a test case
 and exercise its current JSON, validation, or authentication response. External
 tag-service calls are mocked so the suite does not require Firebase access.
 
+Run the user and business-listing route suites together:
+
+```bash
+poetry run python -m unittest -v tests.test_user_routes tests.test_business_listing_routes
+```
+
+These `unittest` cases create a fresh in-memory SQLite database, seed dummy
+users, packages, and listings, and exercise each registered route method/path.
+They also check authenticated user flows such as login, profile, package,
+wishlist, ratings, listing reads, and view counts. No persistent database is
+created by this test command.
+
 To create or refresh the persistent local sample database, run:
 
 ```bash
