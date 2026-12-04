@@ -16,7 +16,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_REPOSITORY: nexsewa-official/jyaswa
+  IMAGE_REPOSITORY: 77Poojan/jyaswa
 
 jobs:
   build:
@@ -131,8 +131,8 @@ jobs:
           ssh -i ~/.ssh/jyaswa "$TEST_HOST" \
             "set -e
              printf '%s' '$GH_TOKEN_B64' | base64 -d | sudo docker login ghcr.io -u \"\$(printf '%s' '$GH_USERNAME_B64' | base64 -d)\" --password-stdin
-             sudo docker pull ghcr.io/nexsewa-official/jyaswa/backend:$GIT_SHA
-             sudo docker pull ghcr.io/nexsewa-official/jyaswa/celery-staging:$GIT_SHA
+             sudo docker pull ghcr.io/77Poojan/jyaswa/backend:$GIT_SHA
+             sudo docker pull ghcr.io/77Poojan/jyaswa/celery-staging:$GIT_SHA
              sudo docker pull redis:7-alpine
              sudo docker rm -f jyaswa-redis-test jyaswa-celery-test jyaswa-flask-test 2>/dev/null || true
 
@@ -145,8 +145,8 @@ jobs:
                --network host \
                -v /home/ubuntu/www/media_jyaswa:/backend/media \
                -v /home/ubuntu/www/jyaswa_static/static:/backend/static \
-               ghcr.io/nexsewa-official/jyaswa/backend:$GIT_SHA
+               ghcr.io/77Poojan/jyaswa/backend:$GIT_SHA
 
              sudo docker run -d --name jyaswa-celery-test --restart unless-stopped \
                --network host \
-               ghcr.io/nexsewa-official/jyaswa/celery-staging:$GIT_SHA"
+               ghcr.io/77Poojan/jyaswa/celery-staging:$GIT_SHA"
