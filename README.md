@@ -148,6 +148,86 @@ poetry run uvicorn main:jyaswa_app --host 0.0.0.0 --port 8000 --reload
 
 The API will be available at `http://localhost:8000`.
 
+### Admin panel
+
+Open `http://localhost:8000/admin-panel/` and sign in with an active,
+verified `ADMIN` account. The panel provides read-only User and Business
+Listing views; account changes remain handled through the existing admin API.
+Login is CSRF-protected and limited to five attempts per minute.
+
+Set a unique `FLASK_SECRET_KEY` in the runtime environment for session signing.
+For HTTPS deployments, set `SESSION_COOKIE_SECURE=true`.
+
+To create an admin in the database configured for the app, run this inside the
+backend container and follow the prompts:
+
+```bash
+docker compose exec backend poetry run python -m scripts.create_admin_user
+```
+
+The script requires a unique email, prompts for the password without echoing it,
+and asks for confirmation before writing. It creates an active, verified
+`ADMIN` account without setting `is_root_user`.
+
+### Seed local test data
+
+Create a local SQLite database containing separate sample users, subscription
+packages, and business listings:
+
+```bash
+poetry run python -m scripts.seed_test_data
+```
+
+The database is created at `instance/test_data.sqlite3`. Sample data is kept
+in separate modules under `scripts/seed_data/`: `users.py`, `packages.py`, and
+`business_listings.py`. The seeded accounts are `test.user@example.test` and
+`test.agent@example.test`; both use password `TestUser123!` by default. The
+script is idempotent and only accepts SQLite database URIs. Use
+`--database-uri` or `--password` to override the defaults.
+
+Test the seeder and verify the full seed flow without creating a database file:
+
+```bash
+poetry run python -m unittest tests.test_seed_test_data -v
+poetry run python -m scripts.seed_test_data --database-uri sqlite:///:memory:
+```
+
+To test only the business-listing samples and their owner/agent assignments:
+
+```bash
+poetry run python -m unittest tests.test_seed_business_listings -v
+```
+
+The unit tests use an in-memory SQLite database and check that seeding creates
+two accounts, three packages, and two listings; that passwords are hashed and
+the user, starter package, and listing-agent relationships are set; and that
+running the seeder twice does not create duplicates. The first command reports
+each test as `ok` when it passes. The second runs the complete seeding command
+and prints the generated sample record IDs as JSON.
+
+The business-listing tests separately verify the sample property values,
+active/approval states, ownership and agent links, and that reseeding keeps
+exactly two listings.
+
+Run the business-listing API route tests with:
+
+```bash
+poetry run python -m unittest tests.test_business_listing_routes -v
+```
+
+These tests check that every registered business-listing route has a test case
+and exercise its current JSON, validation, or authentication response. External
+tag-service calls are mocked so the suite does not require Firebase access.
+
+To create or refresh the persistent local sample database, run:
+
+```bash
+poetry run python -m scripts.seed_test_data
+```
+
+The test database is separate from the database configured for the running
+application; do not point test data at a production database.
+
 Run the Celery worker:
 
 ```bash
