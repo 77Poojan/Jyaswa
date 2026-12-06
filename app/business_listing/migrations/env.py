@@ -11,6 +11,8 @@ BUSINESS_LISTING_TABLES = frozenset(
         "business_listing_categories",
         "business_listings",
         "business_images",
+        "business_listing_views",
+        "business_tags",
     }
 )
 VERSION_TABLE = "business_listing_alembic_version"

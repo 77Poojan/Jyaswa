@@ -274,20 +274,36 @@ The API is published on `http://localhost:8000` and Redis on `localhost:6380`.
 
 ## Database Setup
 
-User schema migrations live in `app/user/migrations` and track their revision in the separate `user_alembic_version` table. They include only `users`, `packages`, `user_ratings`, and `blacklist_tokens`; other app tables are not managed by this migration directory.
+User, business-listing, blog, device, and report migrations each have an independent Alembic history and version table. User migrations cover `users`, `packages`, `user_ratings`, and `blacklist_tokens`. Business-listing migrations cover listing, category, image, tag, view, and location tables; location tables are managed there rather than in a separate location migration. Blog migrations cover blogs, blog images/comments, FAQs, legal advice, tips, and events. Device and report migrations cover `devices` and `reports`, respectively.
 
-Create a user migration from inside the backend container:
+Generate and apply migrations from inside the backend container. Run user migrations before business-listing and blog migrations because those tables have foreign keys to users:
 
 ```bash
 poetry run flask --app main:app db --directory app/user/migrations migrate -m "describe_user_schema_change"
 poetry run flask --app main:app db --directory app/user/migrations upgrade
+
+poetry run flask --app main:app db --directory app/business_listing/migrations migrate -m "describe_business_listing_change"
+poetry run flask --app main:app db --directory app/business_listing/migrations upgrade
+
+poetry run flask --app main:app db --directory app/blog/migrations migrate -m "describe_blog_schema_change"
+poetry run flask --app main:app db --directory app/blog/migrations upgrade
+
+poetry run flask --app main:app db --directory app/device/migrations migrate -m "describe_device_schema_change"
+poetry run flask --app main:app db --directory app/device/migrations upgrade
+
+poetry run flask --app main:app db --directory app/report/migrations migrate -m "describe_report_schema_change"
+poetry run flask --app main:app db --directory app/report/migrations upgrade
 ```
 
-For an existing development database where these tables already exist, establish the new migration baseline with `stamp` instead of running the initial migration:
+For an existing development database, use `stamp` only after verifying that the tables for the stamped revision already exist with the expected schema. For example, an existing database with the original business-listing tables but without `business_listing_views` or `business_tags` should be stamped at the original revision, then upgraded:
 
 ```bash
 poetry run flask --app main:app db --directory app/user/migrations stamp head
+poetry run flask --app main:app db --directory app/business_listing/migrations stamp 428ef8f63ef8
+poetry run flask --app main:app db --directory app/business_listing/migrations upgrade
 ```
+
+Use `stamp head` for a new app chain only when all tables in that chain already exist at the expected schema.
 
 ## API Route Areas
 
