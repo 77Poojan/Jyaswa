@@ -41,7 +41,6 @@ app/
   device/             Device registration
   fcm/                Firebase notification helpers
   location/           Location and geohash support
-  mongodb/            MongoDB notification views
   report/             User and content reporting
   shared/             Database, configuration, mail, storage, JWT, and utilities
   stripe_payment/     Stripe routes and webhook integration
@@ -131,6 +130,11 @@ MAX_LISTINGS_FOR_NON_PACKAGE_WEEKLY=5
 ```
 
 Do not commit real credentials or secrets to source control.
+
+For the Firestore collection layout, see
+[docs/firebase-collections.md](docs/firebase-collections.md). Notification
+document payloads and delivery flows are described in
+[docs/firestore-notifications.md](docs/firestore-notifications.md).
 
 ## Local Installation
 
